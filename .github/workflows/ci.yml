@@ -63,8 +63,10 @@ jobs:
         run: |
           ver=$(go list -m -f '{{.Version}}' github.com/GoCodeAlone/workflow)
           echo "version=$ver" >> "$GITHUB_OUTPUT"
-      - uses: GoCodeAlone/setup-wfctl@bcd880980f5bbe8d192d0c20ff6279d25331f956
+      - uses: GoCodeAlone/setup-wfctl@403bd18f01bce49596a85ccaa791c76b3108ddf0
         with:
           version: ${{ steps.wfctl-ver.outputs.version }}
+          install-dir: ${{ runner.temp }}/wfctl-bin
+          skip-update: true
       - name: Validate plugin contracts
         run: wfctl plugin validate --file plugin.json --strict-contracts
