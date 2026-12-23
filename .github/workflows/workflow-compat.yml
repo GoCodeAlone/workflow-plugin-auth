@@ -44,7 +44,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Latest wfctl tag: $tag"
 
-      - uses: GoCodeAlone/setup-wfctl@403bd18f01bce49596a85ccaa791c76b3108ddf0
+      - uses: GoCodeAlone/setup-wfctl@544467d2d1f47cf0b4a59fd98b52fe8fd2750572
         with:
           version: ${{ steps.wfctl.outputs.tag }}
           install-dir: ${{ runner.temp }}/wfctl-bin
