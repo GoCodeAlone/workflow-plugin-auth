@@ -73,7 +73,7 @@ func wrapSDKStep(provider sdk.StepProvider, stepType string) plugin.StepFactory 
 		if err != nil {
 			return nil, fmt.Errorf("auth engine plugin: create step %s: %w", stepType, err)
 		}
-		return &sdkStepToInProcess{step: step}, nil
+		return &sdkStepToInProcess{name: name, step: step}, nil
 	}
 }
 
@@ -81,10 +81,11 @@ func wrapSDKStep(provider sdk.StepProvider, stepType string) plugin.StepFactory 
 // returning *sdk.StepResult) to module.PipelineStep (Execute(ctx,*module.PipelineContext)
 // returning *module.StepResult). It is the reverse of legacyStepInstance.
 type sdkStepToInProcess struct {
+	name string
 	step sdk.StepInstance
 }
 
-func (s *sdkStepToInProcess) Name() string { return "auth-inprocess" }
+func (s *sdkStepToInProcess) Name() string { return s.name }
 
 // Execute delegates to the wrapped sdk step, unpacking the PipelineContext
 // fields into the sdk Execute signature (triggerData, stepOutputs, current,

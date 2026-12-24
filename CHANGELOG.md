@@ -1,6 +1,15 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- Preserve each authored step name in the in-process auth SDK bridge, so
+  distinct YAML and Go-configured steps retain separate outputs.
+
+### Changed
+- Adopt Workflow v0.93.0 and its effective SQLite v1.64.0/libc v1.80.1
+  dependencies without modifying auth step schemas or credential policy. See
+  [the v0.5.2 migration notes](docs/migrations/v0.5.2-workflow-v0.93.0.md).
+
 ### Added
 - Opt-in native `agentidentity` service grants, registered RFC7523 exchange,
   strict tenant/resource/field authorization, owner approval/revocation UI and
