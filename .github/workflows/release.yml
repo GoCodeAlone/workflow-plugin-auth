@@ -21,9 +21,6 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Configure Go private modules
-        run: git config --global url."https://${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf "https://github.com/"
-
       - name: Install wfctl v0.88.3
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,8 +45,6 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GOPRIVATE: github.com/GoCodeAlone/*
-          GONOSUMCHECK: github.com/GoCodeAlone/*
       # workflow#765: runtime truth-check via plugin verify-capabilities.
       - name: Verify capabilities (runtime truth-check)
         run: |
