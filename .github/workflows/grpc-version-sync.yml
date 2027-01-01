@@ -15,9 +15,6 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  GOPRIVATE: github.com/GoCodeAlone/*
-
 jobs:
   grpc-version-sync:
     runs-on: ubuntu-latest
@@ -28,13 +25,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Configure Git for private repos
-        env:
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          if [ -n "${RELEASES_TOKEN}" ]; then
-            git config --global url."https://x-access-token:${RELEASES_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - name: Resolve plugin's workflow dep version
         id: workflow_version
         run: |
