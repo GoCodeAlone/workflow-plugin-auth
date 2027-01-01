@@ -3,7 +3,7 @@ package internal
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"strings"
 
 	sdk "github.com/GoCodeAlone/workflow/plugin/external/sdk"
 )
@@ -60,14 +60,19 @@ func (s *credentialRevokeStep) Execute(_ context.Context, _ map[string]any, _ ma
 	ownerUserID, _ := current["owner_user_id"].(string)
 	requestUserID, _ := current["user_id"].(string)
 
-	if credentialID == "" {
+	if strings.TrimSpace(credentialID) == "" {
 		return &sdk.StepResult{Output: map[string]any{"authorized": false, "error": "missing credential_id"}}, nil
 	}
 
+	// The host supplies the authenticated principal and persisted owner.
+	// Missing or blank identity on either side is never an ownership match.
+	if strings.TrimSpace(ownerUserID) == "" || strings.TrimSpace(requestUserID) == "" {
+		return &sdk.StepResult{Output: map[string]any{"authorized": false, "error": "missing credential owner or requesting user"}}, nil
+	}
 	if ownerUserID != requestUserID {
 		return &sdk.StepResult{Output: map[string]any{
 			"authorized": false,
-			"error":      fmt.Sprintf("credential does not belong to user %s", requestUserID),
+			"error":      "credential does not belong to requesting user",
 		}}, nil
 	}
 

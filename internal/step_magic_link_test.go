@@ -97,6 +97,7 @@ func TestMagicLinkVerify_WrongToken(t *testing.T) {
 	result, err := step.Execute(context.Background(), nil, nil, map[string]any{
 		"token":       "wrong-token",
 		"stored_hash": storedHash,
+		"expires_at":  time.Now().UTC().Add(time.Hour).Format(time.RFC3339),
 	}, nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -118,6 +119,8 @@ func TestMagicLinkVerify_MissingData(t *testing.T) {
 }
 
 func TestMagicLinkSend_DevMode(t *testing.T) {
+	// Do not inherit ambient delivery credentials or send to a real SMTP host.
+	t.Setenv("SMTP_HOST", "")
 	// No SMTP configured = dev mode
 	step := newMagicLinkSendStep("test", map[string]any{})
 	result, err := step.Execute(context.Background(), nil, nil, map[string]any{
