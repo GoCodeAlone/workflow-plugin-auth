@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -50,15 +51,36 @@ func TestAnthropicExchange_OptInOffReturnsDisabled(t *testing.T) {
 	}
 }
 
-// TestAnthropicExchange_OptInOnStringFlagRejected mirrors the existing oauth
-// step convention: allow_insecure_test_oauth_endpoints must be a strict bool,
-// not a string, so a YAML coercion cannot silently enable test overrides.
+type anthropicTestTransport func(*http.Request) (*http.Response, error)
+
+func (f anthropicTestTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
+// TestAnthropicExchange_OptInOnStringFlagRejected verifies that a string cannot enable overrides.
 func TestAnthropicExchange_OptInOnStringFlagRejected(t *testing.T) {
 	step := newAnthropicExchangeStep("test", map[string]any{
 		"enable_anthropic_oauth":              true,
-		"allow_insecure_test_oauth_endpoints": "true", // string — must be rejected
+		"allow_insecure_test_oauth_endpoints": "true",
+		"anthropic_oauth_token_url":           "http://127.0.0.1:1/not-the-token-endpoint",
+		"anthropic_create_api_key_url":        "http://127.0.0.1:1/not-the-key-endpoint",
 	})
 
+	// Test-only transport: record the real request destination but never send it.
+	// A rejected string flag must retain the production destination, not make a
+	// production network call as the historical test did.
+	calls := 0
+	step.client = &http.Client{Transport: anthropicTestTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != http.MethodPost || r.URL.String() != anthropicOAuthTokenURL {
+			t.Errorf("unexpected token request destination or method")
+		}
+		return &http.Response{
+			StatusCode: http.StatusBadRequest,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader(`{"error":"invalid_grant"}`)),
+		}, nil
+	})}
 	result, err := step.Execute(context.Background(), nil, nil, map[string]any{
 		"code":         "code-123",
 		"redirect_uri": "https://app.example.com/callback",
@@ -66,11 +88,8 @@ func TestAnthropicExchange_OptInOnStringFlagRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	// Endpoint override rejected -> production constants retained -> step hits
-	// the real network and fails (we cannot assert on the real endpoint, but
-	// success MUST be false either via disabled-on-error or network failure).
-	if result.Output["success"] == true {
-		t.Fatalf("expected success=false with string test flag, got %#v", result.Output)
+	if calls != 1 || result.Output["success"] != false {
+		t.Fatal("expected exactly one controlled token refusal and no key mint")
 	}
 }
 
