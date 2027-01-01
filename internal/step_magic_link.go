@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"time"
 
-	mail "github.com/wneessen/go-mail"
 	sdk "github.com/GoCodeAlone/workflow/plugin/external/sdk"
+	mail "github.com/wneessen/go-mail"
 )
 
 // --- GENERATE ---
@@ -77,12 +77,14 @@ func (s *magicLinkVerifyStep) Execute(_ context.Context, _ map[string]any, _ map
 		return &sdk.StepResult{Output: map[string]any{"valid": false, "error": "missing token or stored_hash"}}, nil
 	}
 
-	// Check expiry
-	if expiresAtStr != "" {
-		expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
-		if err == nil && time.Now().UTC().After(expiresAt) {
-			return &sdk.StepResult{Output: map[string]any{"valid": false, "error": "token expired"}}, nil
-		}
+	// The consuming app supplies its persisted expiry. No valid expiry means
+	// verification cannot establish that the credential is still usable.
+	expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
+	if err != nil {
+		return &sdk.StepResult{Output: map[string]any{"valid": false, "error": "invalid expires_at"}}, nil
+	}
+	if !time.Now().UTC().Before(expiresAt) {
+		return &sdk.StepResult{Output: map[string]any{"valid": false, "error": "token expired"}}, nil
 	}
 
 	// Hash provided token and compare
