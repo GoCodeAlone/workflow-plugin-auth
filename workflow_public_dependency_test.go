@@ -41,3 +41,24 @@ func TestPublicWorkflowDependencyAccess(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkflowCompatibilityUsesOwnedLatestResolver(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(".github", "workflows", "workflow-compat.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(raw)
+	const setup = "      - uses: GoCodeAlone/setup-wfctl@2e0915cc52dc050bd004dd2116ee151f5c243de7 # v1.3.0\n" +
+		"        with:\n" +
+		"          version: latest\n" +
+		"          install-dir: ${{ runner.temp }}/wfctl-bin\n" +
+		"          skip-update: true\n"
+	if strings.Count(source, setup) != 1 || strings.Count(source, "GoCodeAlone/setup-wfctl@") != 1 {
+		t.Error("compatibility must use one released setup-wfctl latest resolver with an owned install directory")
+	}
+	for _, forbidden := range []string{"api.github.com/repos/GoCodeAlone/workflow/releases/latest", "steps.wfctl.outputs.tag", "secrets.", "token:"} {
+		if strings.Contains(source, forbidden) {
+			t.Errorf("compatibility contains duplicate release resolution or expanded credential authority: %q", forbidden)
+		}
+	}
+}
